@@ -1,0 +1,33 @@
+name: Backend syntax check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-check.yml"
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile backend
+        run: python -m compileall -q backend/app
+      - name: Validate frontend JavaScript syntax
+        run: |
+          node --check <(python - <<'PY'
+          from pathlib import Path
+          import re
+          for file in [Path("agu-xuangu-gpt/index.html"), Path("meigu-xuangu-gpt/index.html")]:
+              html = file.read_text(encoding="utf-8")
+              scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+              if not scripts:
+                  raise SystemExit(f"No inline script found: {file}")
+              Path("/tmp/" + file.parent.name + ".js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          )
