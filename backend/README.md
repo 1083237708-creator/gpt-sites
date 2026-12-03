@@ -43,11 +43,19 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - `GET /snapshot/US` Alpaca IEX 实时订阅缓存
 - `WS /ws` 首次连接发送缓存快照；后续发送 `snapshot_update` 批量快照和 `quote` 实时增量
 
-## 部署
+## 部署（Render 免费试运行）
 
-GitHub Pages 只能托管静态文件，不能运行常驻 Python 任务或 WebSocket。将本目录 Dockerfile 部署到支持常驻容器、出站网络和 WebSocket 的 Python 托管服务；配置环境变量后，使用服务商提供的 HTTPS 域名。再分别打开 A 股和美股工作台，在“行情后台 HTTPS 地址”输入该域名并连接。
+GitHub Pages 只能托管静态文件，不能运行 Python 后台或 WebSocket。本仓库根目录已提供 `render.yaml` Blueprint：
 
-**免费实例若会休眠、限制运行时长或限制出站请求，无法保证持续采集。** 部署成功前，前端不会显示真实行情已连接。部署后需核验 `/health` 的 A 股行数、US_ALL 行数和更新时间；不能只凭网页打开就认定数据链路正常。
+1. 打开 `https://render.com/deploy?repo=https://github.com/1083237708-creator/gpt-sites`，登录/注册 Render。
+2. 按 Blueprint 创建 `gpt-quant-market-gateway`，选择 Free。
+3. 如需美股实时叠加，在 Render 环境变量中填写 `ALPACA_API_KEY` 和 `ALPACA_SECRET_KEY`；密钥不要写入仓库或网页。
+4. 部署完成后复制 Render 分配的 `https://....onrender.com` 域名。
+5. 打开 A 股和美股工作台，在“行情后台 HTTPS 地址”输入该域名，点击连接。
+
+工作台会每 25 秒发送一次 WebSocket 心跳。Render 免费 Web Service 在收到现有 WebSocket 消息时不会因空闲而休眠；但没有浏览器连接且 15 分钟无入站流量时会休眠，重新唤醒通常约需一分钟。免费实例每月有 750 小时额度，可能被平台重启，不能承诺无人访问时持续采集或 7×24 小时不间断。参见 [Render Free 文档](https://render.com/docs/free)。
+
+部署成功后需核验 `/health` 的 A 股行数、US_ALL 行数和更新时间；不能只凭网页打开就认定数据链路正常。
 
 ## 后续升级顺序
 
