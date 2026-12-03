@@ -44,14 +44,13 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  <div class="side-caption">研究工作区 · 沪深市场</div>
  <nav class="side-nav">
  <a href="#overview" data-nav="overview"><span>⌂</span>研究总览</a>
- <a href="#risk" data-nav="risk"><span>◈</span>风险与仓位</a>
  <a href="#factor" data-nav="factor"><span>◎</span>多因子研究</a>
  <a href="#watch" data-nav="watch"><span>☆</span>自选观察池</a>
  <a href="#validation" data-nav="validation"><span>✓</span>策略验证</a>
  <a href="#data-lab" data-nav="data-lab"><span>▤</span>数据分析引擎</a>
  </nav>
  <div class="side-caption">独立研究模块</div>
- <div style="padding:8px 10px;color:#8294aa;font-size:11px;line-height:1.7">数据质量 · 因子稳定性 · 样本外验证 · 风险预算<br><br>不复制 GPT 独立工作台代码，GPT 研究区独立维护。</div>
+ <div style="padding:8px 10px;color:#8294aa;font-size:11px;line-height:1.7">数据质量 · 因子稳定性 · 样本外验证 · 交易约束<br><br>不复制 GPT 独立工作台代码，GPT 研究区独立维护。</div>
 </aside>
 <div class="workspace">
 <div class="workspace-top"><span>GPT QUANT / 沪深市场 / WORKSPACE</span><span>独立研究环境</span></div>
@@ -66,11 +65,6 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
 <div class="result" id="csvResult">等待导入 CSV。建议使用至少 60 根日线；样本越长，统计结果越稳定。</div><div class="grid" id="metricGrid" style="margin-top:10px"></div></section></div>
 <h2 class="section-title" id="overview">GPT 量化增强工作台 · 研究总览</h2>
 <div class="grid">
-<section class="card" id="risk-card"><h2>① 风险预算 / 仓位计算器</h2><p>按账户权益、单笔风险比例和止损距离反推仓位，不以主观信号分数替代风险控制。</p>
-<div class="row"><div><label>账户权益（CNY）</label><input id="equity" type="number" value="100000" min="0"></div><div><label>单笔风险（%）</label><input id="risk" type="number" value="1" step=".1" min=".1" max="10"></div></div>
-<div class="row"><div><label>计划买入价</label><input id="entry" type="number" value="100" step=".01"></div><div><label>止损价</label><input id="stop" type="number" value="96" step=".01"></div></div>
-<div class="row"><div><label>目标价</label><input id="target" type="number" value="110" step=".01"></div><div><label>最小交易单位</label><input id="lot" type="number" value="100" min="1"></div></div>
-<button class="btn" id="calcRisk" style="margin-top:11px">计算风险与仓位</button><div class="result" id="riskResult">填写参数后计算建议仓位。</div></section>
 <section class="card" id="factor-card"><h2>② 多因子信号评分</h2><p>将趋势、量能、动量、资金与消息面分别打分，形成可解释的研究评分。需人工输入真实观察值。</p>
 <label>趋势结构（权重 25%）</label><input type="range" id="trend" min="0" max="100" value="50" style="padding:0"><label>量价配合（权重 20%）</label><input type="range" id="volume" min="0" max="100" value="50" style="padding:0"><label>动量指标（权重 20%）</label><input type="range" id="momentum" min="0" max="100" value="50" style="padding:0"><label>资金行为（权重 20%）</label><input type="range" id="capital" min="0" max="100" value="50" style="padding:0"><label>消息催化（权重 15%）</label><input type="range" id="news" min="0" max="100" value="50" style="padding:0">
 <button class="btn" id="scoreBtn" style="margin-top:11px">生成研究评分</button><div class="result" id="scoreResult">默认中性分数；调整各因子后生成评分。</div></section>
@@ -78,7 +72,7 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
 <label>输入代码（逗号分隔）</label><textarea id="symbols" rows="3">600519.SH,000001.SZ,300750.SZ</textarea>
 <button class="btn" id="saveWatch" style="margin-top:10px">保存自选清单</button><div class="watch" id="watchList"></div><div class="hint" id="watchHint" style="margin-top:8px">仅保存在当前设备浏览器。</div></section>
 <section class="card" id="validation-card"><h2>④ 策略研究检查</h2><p>每次形成交易想法前，检查数据、样本外表现和风险约束，降低过拟合与前视偏差。</p>
-<div id="checks"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck0">行情时间戳与交易时段已核对</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck1">OHLCV 缺失值 / 异常值已检查</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck2">信号规则未使用未来数据</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck3">已进行 walk-forward 样本外验证</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck4">已计算最大回撤与风险收益比</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck5">仓位不超过账户风险预算</label></div>
+<div id="checks"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck0">行情时间戳与交易时段已核对</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck1">OHLCV 缺失值 / 异常值已检查</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck2">信号规则未使用未来数据</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck3">已进行 walk-forward 样本外验证</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck4">已计算最大回撤与风险收益比</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck5">已评估交易成本与流动性约束</label></div>
 <div class="result" id="checkResult">已完成 0 / 6 项检查</div></section>
 </div>
 
@@ -95,12 +89,7 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  const money=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:2}):"—";
  function tick(){ $("clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false}); }
  tick(); setInterval(tick,1000);
- $("calcRisk").addEventListener("click",()=>{
-  const eq=num("equity"),r=num("risk")/100,e=num("entry"),s=num("stop"),t=num("target"),lot=Math.max(1,Math.floor(num("lot")));
-  if(!(eq>0&&r>0&&e>0&&s>0&&e!==s&&t>0&&lot>0)){ $("riskResult").textContent="参数无效：请检查账户、买入价、止损价和目标价。";return; }
-  const riskCash=eq*r,per=Math.abs(e-s),raw=riskCash/per,qty=Math.floor(raw/lot)*lot,rr=Math.abs(t-e)/per;
-  $("riskResult").innerHTML='<div class="big">'+money(qty)+' 股 / 份</div>风险预算：'+money(riskCash)+'；单单位风险：'+money(per)+'；估算占用资金：'+money(qty*e)+'；潜在盈亏比：1 : '+rr.toFixed(2)+'<br><span class="muted">未计手续费、滑点、跳空和流动性影响；做空/卖空规则需另行处理。</span>';
- });
+;
  $("scoreBtn").addEventListener("click",()=>{
   const parts=[["趋势",25,"trend"],["量价",20,"volume"],["动量",20,"momentum"],["资金",20,"capital"],["消息",15,"news"]];
   const total=parts.reduce((a,p)=>a+num(p[2])*p[1]/100,0);
