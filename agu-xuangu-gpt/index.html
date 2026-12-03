@@ -1,3 +1,72 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A股 GPT 量化选股</title><style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1018;color:#e8eef7;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{padding:18px 20px;background:#121b29;border-bottom:1px solid #263448;position:sticky;top:0;z-index:5}h1{font-size:20px;margin:0 0 5px}.sub{color:#9eb0c6;font-size:12px}.wrap{max-width:1100px;margin:auto;padding:18px}.links{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.links a,.pill{color:#b9dcff;border:1px solid #36506d;border-radius:9px;padding:9px 12px;text-decoration:none;background:#142235}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.card{background:#121b29;border:1px solid #263448;border-radius:12px;padding:14px}.card h2{font-size:15px;margin:0 0 7px;color:#ffd56b}.card p{font-size:13px;line-height:1.55;color:#bac7d7;margin:0}.warn{margin:14px 0;background:#241f12;border:1px solid #5a4821;color:#e7d19a;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}iframe{width:100%;height:76vh;min-height:620px;border:1px solid #263448;border-radius:12px;background:#0b1018}.foot{font-size:11px;color:#8494a8;margin:18px 0}
-</style></head><body><header><h1>A股 GPT 量化选股</h1><div class="sub">GPT 研究增强入口｜行情页与研究工具分层</div></header><main class="wrap"><div class="links"><a href="../">返回双市场首页</a><a href="https://1083237708-creator.github.io/agu-xuangu/" target="_blank" rel="noopener">单独打开原行情站</a><a href="https://github.com/1083237708-creator/agu-xuangu-gpt" target="_blank" rel="noopener">查看私有 GPT 仓库（需权限）</a></div><div class="grid"><section class="card"><h2>因子有效性</h2><p>新增 IC / Rank IC、分层收益差与 ICIR 稳定性诊断，避免只看单日高分。</p></section><section class="card"><h2>风险预算</h2><p>仓位按账户风险预算与止损距离计算，避免仅按信号分数满仓。</p></section><section class="card"><h2>数据质量</h2><p>增加行情缺失、异常 OHLCV 与数据新鲜度检查。</p></section><section class="card"><h2>样本外验证</h2><p>扩展窗口 walk-forward 与 embargo gap，降低前视与标签重叠泄漏风险。</p></section></div><div class="warn">数据边界：下方行情页面由原有公开站点提供。GPT 新增的研究验证代码已独立提交到私有仓库；本入口不会把静态快照伪装成实时行情，也不会自动下单。</div><h2 style="font-size:16px;margin:18px 0 10px">原行情研究页面</h2><iframe src="https://1083237708-creator.github.io/agu-xuangu/" loading="lazy" title="A股 GPT 量化选股 原行情站" referrerpolicy="no-referrer"></iframe><div class="foot">如果内嵌页面未显示，请点上方“单独打开原行情站”。研究用途，不构成投资建议。</div></main></body></html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1018"><title>A股 GPT 量化选股</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--panel:#121b29;--line:#263448;--muted:#9eb0c6;--blue:#77bdff;--gold:#ffd56b;--green:#54d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e8eef7;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:17px 20px;background:#121b29;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:20px;margin:0 0 5px}.sub{color:var(--muted);font-size:12px}.wrap{max-width:1160px;margin:auto;padding:16px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.links a,.btn{color:#b9dcff;border:1px solid #36506d;border-radius:9px;padding:9px 12px;text-decoration:none;background:#142235;font-size:13px;cursor:pointer}
+.section-title{font-size:17px;margin:18px 0 10px}.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0 14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0aa4c;margin-right:5px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:11px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.card h2{font-size:15px;margin:0 0 9px;color:var(--gold)}
+.card p,.hint{font-size:12px;line-height:1.55;color:#bac7d7;margin:0 0 9px}
+label{display:block;color:#aebdd0;font-size:12px;margin:9px 0 5px}input,textarea,select{width:100%;background:#0b1420;border:1px solid #34475f;color:#edf4ff;border-radius:8px;padding:10px;font-size:14px;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.result{margin-top:10px;padding:11px;border-radius:9px;background:#0c1724;border:1px solid #30445d;line-height:1.7;font-size:13px}
+.big{font-size:21px;color:var(--green);font-weight:700}.muted{color:var(--muted)}.watch{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.chip{background:#1a2a3e;border:1px solid #36506d;padding:6px 9px;border-radius:20px;font-size:12px}
+.warn{margin:13px 0;background:#241f12;border:1px solid #5a4821;color:#e7d19a;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}
+iframe{width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.foot{font-size:11px;color:#8494a8;margin:16px 0}
+button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.row{grid-template-columns:1fr 1fr}header{padding:14px}}
+</style></head><body>
+<header><h1>A股 GPT 量化选股</h1><div class="sub">GPT 独立增强工作台 · 沪深市场 · 原 Muse 行情站保持不变</div></header>
+<main class="wrap">
+<div class="links"><a href="../">返回双市场首页</a><a href="https://1083237708-creator.github.io/agu-xuangu/" target="_blank" rel="noopener">单独打开 Muse 原行情站</a><a href="https://github.com/1083237708-creator/agu-xuangu-gpt" target="_blank" rel="noopener">GPT 独立代码仓库</a></div>
+<div class="status"><span><i class="dot"></i><b id="feedStatus">实时行情源尚未接入</b></span><span>工作台时钟：<b id="clock">--</b></span><span>本地工具状态：<b style="color:var(--green)">运行中</b></span></div>
+<div class="warn"><b>数据诚实标识：</b>本工作台新增的是可直接使用的量化研究工具；目前没有连接有授权的实时行情推送源，因此不会显示伪造报价。下方 Muse 页面仍提供原行情展示。后续接入行情 API / WebSocket 后，才能把真实报价、逐笔成交和盘口数据秒级推送到这里。</div>
+<h2 class="section-title">GPT 量化增强工作台</h2>
+<div class="grid">
+<section class="card"><h2>① 风险预算 / 仓位计算器</h2><p>按账户权益、单笔风险比例和止损距离反推仓位，不以主观信号分数替代风险控制。</p>
+<div class="row"><div><label>账户权益（CNY）</label><input id="equity" type="number" value="100000" min="0"></div><div><label>单笔风险（%）</label><input id="risk" type="number" value="1" step=".1" min=".1" max="10"></div></div>
+<div class="row"><div><label>计划买入价</label><input id="entry" type="number" value="100" step=".01"></div><div><label>止损价</label><input id="stop" type="number" value="96" step=".01"></div></div>
+<div class="row"><div><label>目标价</label><input id="target" type="number" value="110" step=".01"></div><div><label>最小交易单位</label><input id="lot" type="number" value="100" min="1"></div></div>
+<button class="btn" id="calcRisk" style="margin-top:11px">计算风险与仓位</button><div class="result" id="riskResult">填写参数后计算建议仓位。</div></section>
+<section class="card"><h2>② 多因子信号评分</h2><p>将趋势、量能、动量、资金与消息面分别打分，形成可解释的研究评分。需人工输入真实观察值。</p>
+<label>趋势结构（权重 25%）</label><input type="range" id="trend" min="0" max="100" value="50" style="padding:0"><label>量价配合（权重 20%）</label><input type="range" id="volume" min="0" max="100" value="50" style="padding:0"><label>动量指标（权重 20%）</label><input type="range" id="momentum" min="0" max="100" value="50" style="padding:0"><label>资金行为（权重 20%）</label><input type="range" id="capital" min="0" max="100" value="50" style="padding:0"><label>消息催化（权重 15%）</label><input type="range" id="news" min="0" max="100" value="50" style="padding:0">
+<button class="btn" id="scoreBtn" style="margin-top:11px">生成研究评分</button><div class="result" id="scoreResult">默认中性分数；调整各因子后生成评分。</div></section>
+<section class="card"><h2>③ 自选观察清单</h2><p>建立本机自选池，保存在当前浏览器。此功能不依赖行情接口；暂不代表实时价格监控。</p>
+<label>输入代码（逗号分隔）</label><textarea id="symbols" rows="3">600519.SH,000001.SZ,300750.SZ</textarea>
+<button class="btn" id="saveWatch" style="margin-top:10px">保存自选清单</button><div class="watch" id="watchList"></div><div class="hint" id="watchHint" style="margin-top:8px">仅保存在当前设备浏览器。</div></section>
+<section class="card"><h2>④ 策略研究检查</h2><p>每次形成交易想法前，检查数据、样本外表现和风险约束，降低过拟合与前视偏差。</p>
+<div id="checks"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck0">行情时间戳与交易时段已核对</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck1">OHLCV 缺失值 / 异常值已检查</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck2">信号规则未使用未来数据</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck3">已进行 walk-forward 样本外验证</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck4">已计算最大回撤与风险收益比</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck5">仓位不超过账户风险预算</label></div>
+<div class="result" id="checkResult">已完成 0 / 6 项检查</div></section>
+</div>
+<h2 class="section-title">Muse 原版行情页面（保持原样）</h2>
+<iframe src="https://1083237708-creator.github.io/agu-xuangu/" loading="lazy" title="A股 GPT 量化选股 Muse 原版行情站" referrerpolicy="no-referrer"></iframe>
+<div class="foot">GPT 增强页面与 Muse 原站分离维护；没有修改 Muse 原仓库。计算结果仅供研究，不构成投资建议，也不会自动下单。</div>
+</main>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const num=id=>Number($(id).value);
+ const money=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:2}):"—";
+ function tick(){ $("clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false}); }
+ tick(); setInterval(tick,1000);
+ $("calcRisk").addEventListener("click",()=>{
+  const eq=num("equity"),r=num("risk")/100,e=num("entry"),s=num("stop"),t=num("target"),lot=Math.max(1,Math.floor(num("lot")));
+  if(!(eq>0&&r>0&&e>0&&s>0&&e!==s&&t>0&&lot>0)){ $("riskResult").textContent="参数无效：请检查账户、买入价、止损价和目标价。";return; }
+  const riskCash=eq*r,per=Math.abs(e-s),raw=riskCash/per,qty=Math.floor(raw/lot)*lot,rr=Math.abs(t-e)/per;
+  $("riskResult").innerHTML='<div class="big">'+money(qty)+' 股 / 份</div>风险预算：'+money(riskCash)+'；单单位风险：'+money(per)+'；估算占用资金：'+money(qty*e)+'；潜在盈亏比：1 : '+rr.toFixed(2)+'<br><span class="muted">未计手续费、滑点、跳空和流动性影响；做空/卖空规则需另行处理。</span>';
+ });
+ $("scoreBtn").addEventListener("click",()=>{
+  const parts=[["趋势",25,"trend"],["量价",20,"volume"],["动量",20,"momentum"],["资金",20,"capital"],["消息",15,"news"]];
+  const total=parts.reduce((a,p)=>a+num(p[2])*p[1]/100,0);
+  const level=total>=80?"强势研究候选":total>=65?"偏积极观察":total>=45?"中性等待":"弱势 / 回避观察";
+  $("scoreResult").innerHTML='<div class="big">'+total.toFixed(1)+' / 100</div>'+level+'<br>'+parts.map(p=>p[0]+" "+num(p[2])+"/100").join(" · ")+'<br><span class="muted">这是基于人工输入的规则评分，不是预测概率或买卖指令。</span>';
+ });
+ const key="gpt-watch-ashare";
+ function renderWatch(){let items=[];try{items=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){} $("watchList").innerHTML="";items.forEach(v=>{const s=document.createElement("span");s.className="chip";s.textContent=v;$("watchList").appendChild(s)});$("watchHint").textContent="已保存 "+items.length+" 个代码 · 本地浏览器存储";}
+ $("saveWatch").addEventListener("click",()=>{const items=[...new Set($("symbols").value.split(/[，,\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))].slice(0,80);localStorage.setItem(key,JSON.stringify(items));renderWatch();});
+ renderWatch();
+ function checks(){const n=[0,1,2,3,4,5].filter(i=>$("ck"+i).checked).length;$("checkResult").textContent="已完成 "+n+" / 6 项检查"+(n===6?" · 研究流程检查完成":"");}
+ [0,1,2,3,4,5].forEach(i=>$("ck"+i).addEventListener("change",checks));
+})();
+</script></body></html>
