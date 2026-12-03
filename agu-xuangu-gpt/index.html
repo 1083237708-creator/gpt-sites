@@ -37,7 +37,7 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  .workspace{padding:0 10px 18px}.workspace-top{padding:9px 2px 2px}
 }
 </style></head><body>
-<header><h1>A股 GPT 量化选股</h1><div class="sub">GPT 独立增强工作台 · 沪深市场 · 原 Muse 行情站保持不变</div></header>
+<header><h1>A股 GPT 量化选股</h1><div class="sub">GPT 独立增强工作台 · 沪深市场 · GPT 独立量化研究系统</div></header>
 <main class="shell">
 <aside class="sidebar" aria-label="GPT量化工作台导航">
  <div class="side-brand">GPT QUANT LAB</div>
@@ -48,17 +48,22 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  <a href="#factor" data-nav="factor"><span>◎</span>多因子研究</a>
  <a href="#watch" data-nav="watch"><span>☆</span>自选观察池</a>
  <a href="#validation" data-nav="validation"><span>✓</span>策略验证</a>
- <a href="#muse" data-nav="muse"><span>▦</span>Muse 行情原站</a>
+ <a href="#data-lab" data-nav="data-lab"><span>▤</span>数据分析引擎</a>
  </nav>
  <div class="side-caption">独立研究模块</div>
- <div style="padding:8px 10px;color:#8294aa;font-size:11px;line-height:1.7">数据质量 · 因子稳定性 · 样本外验证 · 风险预算<br><br>不复制 Muse 原站代码，GPT 研究区独立维护。</div>
+ <div style="padding:8px 10px;color:#8294aa;font-size:11px;line-height:1.7">数据质量 · 因子稳定性 · 样本外验证 · 风险预算<br><br>不复制 GPT 独立工作台代码，GPT 研究区独立维护。</div>
 </aside>
 <div class="workspace">
 <div class="workspace-top"><span>GPT QUANT / 沪深市场 / WORKSPACE</span><span>独立研究环境</span></div>
 <div id="workspaceContent">
-<div class="links"><a href="../">返回双市场首页</a><a href="https://1083237708-creator.github.io/agu-xuangu/" target="_blank" rel="noopener">单独打开 Muse 原行情站</a><a href="https://github.com/1083237708-creator/agu-xuangu-gpt" target="_blank" rel="noopener">GPT 独立代码仓库</a></div>
+<div class="links"><a href="../">返回双市场首页</a></div>
 <div class="status"><span><i class="dot"></i><b id="feedStatus">实时行情源尚未接入</b></span><span>工作台时钟：<b id="clock">--</b></span><span>本地工具状态：<b style="color:var(--green)">运行中</b></span></div>
-<div class="warn"><b>数据诚实标识：</b>本工作台新增的是可直接使用的量化研究工具；目前没有连接有授权的实时行情推送源，因此不会显示伪造报价。下方 Muse 页面仍提供原行情展示。后续接入行情 API / WebSocket 后，才能把真实报价、逐笔成交和盘口数据秒级推送到这里。</div>
+<div class="warn"><b>数据诚实标识：</b>本工作台新增的是可直接使用的量化研究工具；目前没有连接有授权的实时行情推送源，因此不会显示伪造报价。本工作台完全独立运行，不嵌入其他网站。后续接入行情 API / WebSocket 后，才能把真实报价、逐笔成交和盘口数据秒级推送到这里。<section class="card" id="data-lab" style="grid-column:1/-1">
+<h2>⑤ GPT 数据分析引擎 · CSV 行情研究</h2>
+<p>导入自己的历史或最新 OHLCV CSV，在本机浏览器计算指标、检查数据质量和评估收益风险。文件不会上传，不会伪造实时行情。</p>
+<div class="row"><div><label>CSV 文件（必需列：date, open, high, low, close, volume；可选 factor）</label><input id="csvFile" type="file" accept=".csv,text/csv"></div><div><label>分析标的 / 备注</label><input id="csvSymbol" type="text" placeholder="600519.SH"></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="analyzeCsv">运行数据诊断与指标分析</button><button class="btn" id="downloadSample">下载 CSV 模板</button></div>
+<div class="result" id="csvResult">等待导入 CSV。建议使用至少 60 根日线；样本越长，统计结果越稳定。</div><div class="grid" id="metricGrid" style="margin-top:10px"></div></section></div>
 <h2 class="section-title" id="overview">GPT 量化增强工作台 · 研究总览</h2>
 <div class="grid">
 <section class="card" id="risk-card"><h2>① 风险预算 / 仓位计算器</h2><p>按账户权益、单笔风险比例和止损距离反推仓位，不以主观信号分数替代风险控制。</p>
@@ -76,9 +81,8 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
 <div id="checks"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck0">行情时间戳与交易时段已核对</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck1">OHLCV 缺失值 / 异常值已检查</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck2">信号规则未使用未来数据</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck3">已进行 walk-forward 样本外验证</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck4">已计算最大回撤与风险收益比</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck5">仓位不超过账户风险预算</label></div>
 <div class="result" id="checkResult">已完成 0 / 6 项检查</div></section>
 </div>
-<h2 class="section-title" id="muse">Muse 原版行情页面（保持原样）</h2>
-<iframe src="https://1083237708-creator.github.io/agu-xuangu/" loading="lazy" title="A股 GPT 量化选股 Muse 原版行情站" referrerpolicy="no-referrer"></iframe>
-<div class="foot">GPT 增强页面与 Muse 原站分离维护；没有修改 Muse 原仓库。计算结果仅供研究，不构成投资建议，也不会自动下单。</div>
+
+<div class="foot">GPT Quant A股 独立研究工作台 · 研究用途，不构成投资建议，不自动下单。</div>
 </div></div></main>
 <script>
 (()=> {
@@ -107,6 +111,16 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  function renderWatch(){let items=[];try{items=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){} $("watchList").innerHTML="";items.forEach(v=>{const s=document.createElement("span");s.className="chip";s.textContent=v;$("watchList").appendChild(s)});$("watchHint").textContent="已保存 "+items.length+" 个代码 · 本地浏览器存储";}
  $("saveWatch").addEventListener("click",()=>{const items=[...new Set($("symbols").value.split(/[，,\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))].slice(0,80);localStorage.setItem(key,JSON.stringify(items));renderWatch();});
  renderWatch();
+
+ const sampleRows=["date,open,high,low,close,volume,factor","2026-01-02,100,103,99,102,120000,0.8","2026-01-05,102,104,100,101,98000,0.4","2026-01-06,101,105,100,104,150000,1.1"].join("\n");
+ $("downloadSample")?.addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([sampleRows],{type:"text/csv"}));a.download="gpt-quant-ashare-template.csv";a.click();URL.revokeObjectURL(a.href);});
+ function parseCSV(txt){const lines=txt.replace(/^\uFEFF/,"").trim().split(/\r?\n/);if(lines.length<3)throw Error("CSV 至少需要表头和两行数据");const headers=lines[0].split(",").map(x=>x.trim().toLowerCase());const req=["date","open","high","low","close","volume"];const miss=req.filter(x=>!headers.includes(x));if(miss.length)throw Error("缺少必需列："+miss.join(", "));return lines.slice(1).filter(Boolean).map((line,i)=>{const a=line.split(",");const o={};headers.forEach((h,j)=>o[h]=(a[j]||"").trim());["open","high","low","close","volume","factor"].forEach(k=>{if(o[k]!==undefined&&o[k]!=="")o[k]=Number(o[k]);});o._line=i+2;return o;});}
+ function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+ function stdev(a){if(a.length<2)return 0;const m=avg(a);return Math.sqrt(a.reduce((z,x)=>z+(x-m)**2,0)/(a.length-1))}
+ function ema(a,n){let out=[],k=2/(n+1),v=a[0];a.forEach((x,i)=>{v=i===0?x:x*k+v*(1-k);out.push(v)});return out}
+ function metricCard(k,v){return '<div class="card"><div class="muted" style="font-size:11px">'+k+'</div><div class="big" style="font-size:18px">'+v+'</div></div>'}
+ $("analyzeCsv")?.addEventListener("click",async()=>{const file=$("csvFile")?.files?.[0];if(!file){$("csvResult").textContent="请先选择 CSV 文件。";return;}try{const rows=parseCSV(await file.text());const errors=[],warnings=[];let prev="";rows.forEach(r=>{if(!r.date||!Number.isFinite(Date.parse(r.date)))errors.push("第"+r._line+"行日期无效");if(!["open","high","low","close","volume"].every(k=>Number.isFinite(r[k])))errors.push("第"+r._line+"行存在非数值 OHLCV");if([r.open,r.high,r.low,r.close].some(x=>x<=0)||r.volume<0)errors.push("第"+r._line+"行价格/成交量超出有效范围");if(r.high<Math.max(r.open,r.low,r.close)||r.low>Math.min(r.open,r.high,r.close))errors.push("第"+r._line+"行 OHLC 关系异常");if(prev&&r.date<=prev)warnings.push("日期未严格递增或重复");prev=r.date;});if(errors.length){$("csvResult").innerHTML='<b style="color:#ff9b91">数据质量未通过：'+errors.length+' 项错误</b><br>'+errors.slice(0,10).join("<br>");$("metricGrid").innerHTML="";return;}const c=rows.map(x=>x.close),h=rows.map(x=>x.high),l=rows.map(x=>x.low),rets=c.slice(1).map((x,i)=>x/c[i]-1),wealth=rets.reduce((a,x)=>{a.push((a.at(-1)||1)*(1+x));return a},[]);let peak=1,maxdd=0;wealth.forEach(x=>{peak=Math.max(peak,x);maxdd=Math.min(maxdd,x/peak-1)});const total=c.at(-1)/c[0]-1,vol=stdev(rets)*Math.sqrt(252),sharpe=stdev(rets)?avg(rets)/stdev(rets)*Math.sqrt(252):0;const e12=ema(c,12),e26=ema(c,26),macd=e12.at(-1)-e26.at(-1),sig=ema(e12.map((x,i)=>x-e26[i]),9).at(-1);const diffs=c.slice(1).map((x,i)=>x-c[i]),g=avg(diffs.slice(-14).map(x=>Math.max(x,0))),loss=avg(diffs.slice(-14).map(x=>Math.max(-x,0))),rsi=loss===0?100:100-100/(1+g/loss);const ma20=avg(c.slice(-20)),sd20=stdev(c.slice(-20)),upper=ma20+2*sd20,lower=ma20-2*sd20;const tr=[];for(let i=1;i<rows.length;i++)tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));const atr=avg(tr.slice(-14));let icText="未提供 factor 列，跳过 IC 分析";if(rows.every(x=>Number.isFinite(x.factor))&&rows.length>5){const xs=rows.slice(0,-1).map(x=>x.factor),ys=rows.slice(0,-1).map((x,i)=>c[i+1]/c[i]-1),rank=a=>{const idx=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=Array(a.length);idx.forEach((z,i)=>r[z[1]]=i+1);return r},rx=rank(xs),ry=rank(ys),mx=avg(rx),my=avg(ry),cov=avg(rx.map((x,i)=>(x-mx)*(ry[i]-my))),ic=cov/(stdev(rx)*stdev(ry)||1);icText="单期 Rank IC（factor 对下一期收益）="+ic.toFixed(4)+"；需要多期截面数据才能评估 ICIR。";}$("csvResult").innerHTML='<b style="color:#54d6a0">数据质量通过</b> · '+rows.length+' 行 · '+rows[0].date+' 至 '+rows.at(-1).date+'<br>标的：'+($("csvSymbol").value||"未填写")+' · '+(warnings.length?"日期顺序警告 "+warnings.length+" 项":"日期顺序正常")+'<br>'+icText+'<br><span class="muted">年化按 252 个交易日估算；仅为导入数据计算，不代表实时行情。</span>';$("metricGrid").innerHTML=[metricCard("区间收益",(total*100).toFixed(2)+"%"),metricCard("年化波动率",(vol*100).toFixed(2)+"%"),metricCard("Sharpe（rf=0）",sharpe.toFixed(2)),metricCard("最大回撤",(maxdd*100).toFixed(2)+"%"),metricCard("RSI(14)",rsi.toFixed(1)),metricCard("MACD Histogram",(macd-sig).toFixed(4)),metricCard("MA20 / 布林上轨",ma20.toFixed(2)+" / "+upper.toFixed(2)),metricCard("布林下轨 / ATR14",lower.toFixed(2)+" / "+atr.toFixed(3))].join("");}catch(e){$("csvResult").textContent="分析失败："+e.message;$("metricGrid").innerHTML="";}});
+ 
  function checks(){const n=[0,1,2,3,4,5].filter(i=>$("ck"+i).checked).length;$("checkResult").textContent="已完成 "+n+" / 6 项检查"+(n===6?" · 研究流程检查完成":"");}
  [0,1,2,3,4,5].forEach(i=>$("ck"+i).addEventListener("change",checks));
 })();
