@@ -16,6 +16,7 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("gpt-quant-feed")
 
 ASHARE_POLL_SECONDS = max(45, int(os.getenv("ASHARE_POLL_SECONDS", "75")))
+US_UNIVERSE_POLL_SECONDS = max(180, int(os.getenv("US_UNIVERSE_POLL_SECONDS", "300")))
 ASHARE_SYMBOLS = {s.strip() for s in os.getenv("ASHARE_SYMBOLS", "").split(",") if s.strip()}  # empty = all returned A shares
 US_SYMBOLS = [s.strip().upper() for s in os.getenv("US_SYMBOLS", "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,SPY,QQQ").split(",") if s.strip()][:30]
 ALPACA_KEY = os.getenv("ALPACA_API_KEY", "")
@@ -156,7 +157,7 @@ async def poll_us_universe() -> None:
             log.info("US delayed universe updated: %d symbols in %.2fs", len(rows), time.monotonic() - started)
         except Exception as exc:
             log.warning("US delayed universe unavailable: %s", exc)
-        wait = max(1, 300 - (time.monotonic() - started))
+        wait = max(1, US_UNIVERSE_POLL_SECONDS - (time.monotonic() - started))
         try:
             await asyncio.wait_for(shutdown_event.wait(), timeout=wait)
         except asyncio.TimeoutError:
@@ -250,7 +251,7 @@ async def health():
         "markets": {
             "A": {"symbols": len(state["A"]), "last_update": last_update["A"], "age_seconds": round(now - last_update["A"], 1) if last_update["A"] else None, "source": "AKShare/Eastmoney public whole-market snapshot", "poll_seconds": ASHARE_POLL_SECONDS, "scope": "all rows returned by upstream; no symbol allowlist by default", "exchange_timestamp_available": False},
             "US": {"symbols": len(state["US"]), "last_update": last_update["US"], "age_seconds": round(now - last_update["US"], 1) if last_update["US"] else None, "source": "Alpaca IEX WebSocket", "configured": bool(ALPACA_KEY and ALPACA_SECRET), "subscribed_symbols": US_SYMBOLS, "subscription_limit": 30, "coverage": "IEX venue only, not consolidated SIP"},
-            "US_ALL": {"symbols": len(state["US_ALL"]), "last_update": last_update["US_ALL"], "age_seconds": round(now - last_update["US_ALL"], 1) if last_update["US_ALL"] else None, "source": "AKShare/Eastmoney US universe snapshot", "delay_notice": "approximately 15 minutes", "poll_seconds": 300, "exchange_timestamp_available": False},
+            "US_ALL": {"symbols": len(state["US_ALL"]), "last_update": last_update["US_ALL"], "age_seconds": round(now - last_update["US_ALL"], 1) if last_update["US_ALL"] else None, "source": "AKShare/Eastmoney US universe snapshot", "delay_notice": "approximately 15 minutes", "poll_seconds": US_UNIVERSE_POLL_SECONDS, "exchange_timestamp_available": False},
         },
     }
 
