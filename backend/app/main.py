@@ -15,8 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("gpt-quant-feed")
 
-ASHARE_POLL_SECONDS = max(45, int(os.getenv("ASHARE_POLL_SECONDS", "75")))
-US_UNIVERSE_POLL_SECONDS = max(180, int(os.getenv("US_UNIVERSE_POLL_SECONDS", "300")))
+ASHARE_POLL_SECONDS = max(300, int(os.getenv("ASHARE_POLL_SECONDS", "300")))
+US_UNIVERSE_POLL_SECONDS = max(900, int(os.getenv("US_UNIVERSE_POLL_SECONDS", "900")))
 ASHARE_SYMBOLS = {s.strip() for s in os.getenv("ASHARE_SYMBOLS", "").split(",") if s.strip()}  # empty = all returned A shares
 US_SYMBOLS = [s.strip().upper() for s in os.getenv("US_SYMBOLS", "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,SPY,QQQ").split(",") if s.strip()][:30]
 ALPACA_KEY = os.getenv("ALPACA_API_KEY", "")
@@ -70,9 +70,11 @@ async def publish_snapshot(market: str, rows: dict[str, dict[str, Any]], source:
 
 
 async def poll_ashare() -> None:
-    """Fetch public A-share spot snapshot. Upstream availability/rate limits are not guaranteed."""
+    """Fetch a broad A-share snapshot. Eastmoney's paginated endpoint is rate-limited; back off on errors."""
+    failures = 0
     while not shutdown_event.is_set():
         started = time.monotonic()
+        failed = False
         try:
             frame = await asyncio.to_thread(ak.stock_zh_a_spot_em)
             if frame is None or frame.empty:
@@ -106,10 +108,14 @@ async def poll_ashare() -> None:
             if not rows:
                 raise RuntimeError("A-share snapshot contained no usable symbols")
             await publish_snapshot("A", rows, "AKShare/Eastmoney public whole-market snapshot")
+            failures = 0
             log.info("A-share snapshot updated: %d symbols in %.2fs", len(rows), time.monotonic() - started)
         except Exception as exc:
-            log.warning("A-share feed unavailable: %s", exc)
-        wait = max(1, ASHARE_POLL_SECONDS - (time.monotonic() - started))
+            failures += 1
+            failed = True
+            log.warning("A-share feed unavailable (failure %d): %s", failures, exc)
+        backoff = min(300 * (2 ** min(max(failures - 1, 0), 3)), 1800) if failed else ASHARE_POLL_SECONDS
+        wait = max(1, backoff - (time.monotonic() - started))
         try:
             await asyncio.wait_for(shutdown_event.wait(), timeout=wait)
         except asyncio.TimeoutError:
@@ -117,7 +123,7 @@ async def poll_ashare() -> None:
 
 
 async def poll_us_universe() -> None:
-    """Broad US universe snapshot via public Eastmoney-backed endpoint; documented as ~15m delayed."""
+    """Broad US universe snapshot via public Eastmoney-backed endpoint; upstream is about 15m delayed."""
     while not shutdown_event.is_set():
         started = time.monotonic()
         try:
@@ -148,7 +154,7 @@ async def poll_us_universe() -> None:
                     "received_at": received_at,
                     "timestamp_kind": "server_receive_time_not_exchange_time",
                     "source": "AKShare/Eastmoney US universe snapshot",
-                    "delay_notice": "documented_approximately_15_minutes",
+                    "delay_notice": "approximately_15_minutes_upstream_delay",
                     "realtime_guarantee": False,
                 }
             if not rows:
@@ -251,7 +257,7 @@ async def health():
         "markets": {
             "A": {"symbols": len(state["A"]), "last_update": last_update["A"], "age_seconds": round(now - last_update["A"], 1) if last_update["A"] else None, "source": "AKShare/Eastmoney public whole-market snapshot", "poll_seconds": ASHARE_POLL_SECONDS, "scope": "all rows returned by upstream; no symbol allowlist by default", "exchange_timestamp_available": False},
             "US": {"symbols": len(state["US"]), "last_update": last_update["US"], "age_seconds": round(now - last_update["US"], 1) if last_update["US"] else None, "source": "Alpaca IEX WebSocket", "configured": bool(ALPACA_KEY and ALPACA_SECRET), "subscribed_symbols": US_SYMBOLS, "subscription_limit": 30, "coverage": "IEX venue only, not consolidated SIP"},
-            "US_ALL": {"symbols": len(state["US_ALL"]), "last_update": last_update["US_ALL"], "age_seconds": round(now - last_update["US_ALL"], 1) if last_update["US_ALL"] else None, "source": "AKShare/Eastmoney US universe snapshot", "delay_notice": "approximately 15 minutes", "poll_seconds": US_UNIVERSE_POLL_SECONDS, "exchange_timestamp_available": False},
+            "US_ALL": {"symbols": len(state["US_ALL"]), "last_update": last_update["US_ALL"], "age_seconds": round(now - last_update["US_ALL"], 1) if last_update["US_ALL"] else None, "source": "AKShare/Eastmoney US universe snapshot", "delay_notice": "approximately 15 minutes upstream delay; polling faster does not make it live", "poll_seconds": US_UNIVERSE_POLL_SECONDS, "exchange_timestamp_available": False},
         },
     }
 
