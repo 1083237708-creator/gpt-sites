@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "agu-xuangu-gpt/index.html"
+      - "meigu-xuangu-gpt/index.html"
       - ".github/workflows/backend-check.yml"
   workflow_dispatch:
 
@@ -16,11 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Compile backend
         run: python -m compileall -q backend/app
-      - name: Validate frontend JavaScript syntax
+      - name: Extract frontend scripts
         run: |
-          node --check <(python - <<'PY'
+          python - <<'PY'
           from pathlib import Path
           import re
           for file in [Path("agu-xuangu-gpt/index.html"), Path("meigu-xuangu-gpt/index.html")]:
@@ -30,4 +35,7 @@ jobs:
                   raise SystemExit(f"No inline script found: {file}")
               Path("/tmp/" + file.parent.name + ".js").write_text("\n".join(scripts), encoding="utf-8")
           PY
-          )
+      - name: Validate frontend JavaScript
+        run: |
+          node --check /tmp/agu-xuangu-gpt.js
+          node --check /tmp/meigu-xuangu-gpt.js
