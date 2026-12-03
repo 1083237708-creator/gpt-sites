@@ -22,7 +22,7 @@ ALPACA_KEY = os.getenv("ALPACA_API_KEY", "")
 ALPACA_SECRET = os.getenv("ALPACA_SECRET_KEY", "")
 
 state: dict[str, dict[str, Any]] = {"A": {}, "US": {}, "US_ALL": {}}
-last_update: dict[str, float | None] = {"A": None, "US": None}
+last_update: dict[str, float | None] = {"A": None, "US": None, "US_ALL": None}
 clients: set[WebSocket] = set()
 tasks: list[asyncio.Task] = []
 shutdown_event = asyncio.Event()
