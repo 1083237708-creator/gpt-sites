@@ -16,35 +16,76 @@ label{display:block;color:#aebdd0;font-size:12px;margin:9px 0 5px}input,textarea
 .warn{margin:13px 0;background:#241f12;border:1px solid #5a4821;color:#e7d19a;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}
 iframe{width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.foot{font-size:11px;color:#8494a8;margin:16px 0}
 button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.row{grid-template-columns:1fr 1fr}header{padding:14px}}
+
+/* GPT 独立左侧工作台导航 */
+.shell{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:226px minmax(0,1fr);gap:0;align-items:start}
+.sidebar{position:sticky;top:75px;height:calc(100vh - 90px);overflow:auto;padding:18px 12px;border-right:1px solid var(--line);background:#0e1622}
+.side-brand{font-size:12px;letter-spacing:1.4px;color:var(--blue);font-weight:800;padding:4px 10px 14px}
+.side-caption{font-size:10px;color:#70839a;padding:14px 10px 7px;text-transform:uppercase;letter-spacing:1px}
+.side-nav{display:grid;gap:5px}
+.side-nav a{display:flex;align-items:center;gap:10px;padding:11px 10px;border:1px solid transparent;border-radius:9px;text-decoration:none;color:#b8c7d9;font-size:13px}
+.side-nav a:hover,.side-nav a.active{background:#192a3e;border-color:#355273;color:#eaf4ff}
+.side-nav a span{width:20px;text-align:center;color:var(--blue);font-size:16px}
+.workspace{min-width:0;padding:0 18px 22px}
+.workspace-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 4px;color:var(--muted);font-size:11px}
+.mobile-menu{display:none}
+#overview,#risk-card,#factor-card,#watch-card,#validation-card,#muse{scroll-margin-top:95px}
+@media(max-width:760px){
+ .shell{display:block}.sidebar{position:sticky;top:62px;z-index:4;height:auto;padding:7px 9px;border-right:0;border-bottom:1px solid var(--line)}
+ .side-brand,.side-caption{display:none}.side-nav{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.side-nav::-webkit-scrollbar{display:none}
+ .side-nav a{white-space:nowrap;flex:0 0 auto;padding:9px 11px;font-size:12px}.side-nav a span{width:auto}
+ .workspace{padding:0 10px 18px}.workspace-top{padding:9px 2px 2px}
+}
 </style></head><body>
 <header><h1>美股 GPT 量化选股</h1><div class="sub">GPT 独立增强工作台 · NYSE / NASDAQ · 原 Muse 行情站保持不变</div></header>
-<main class="wrap">
+<main class="shell">
+<aside class="sidebar" aria-label="GPT量化工作台导航">
+ <div class="side-brand">GPT QUANT LAB</div>
+ <div class="side-caption">研究工作区 · NYSE / NASDAQ</div>
+ <nav class="side-nav">
+ <a href="#overview" data-nav="overview"><span>⌂</span>研究总览</a>
+ <a href="#risk" data-nav="risk"><span>◈</span>风险与仓位</a>
+ <a href="#factor" data-nav="factor"><span>◎</span>多因子研究</a>
+ <a href="#watch" data-nav="watch"><span>☆</span>自选观察池</a>
+ <a href="#validation" data-nav="validation"><span>✓</span>策略验证</a>
+ <a href="#muse" data-nav="muse"><span>▦</span>Muse 行情原站</a>
+ </nav>
+ <div class="side-caption">独立研究模块</div>
+ <div style="padding:8px 10px;color:#8294aa;font-size:11px;line-height:1.7">数据质量 · 因子稳定性 · 样本外验证 · 风险预算<br><br>不复制 Muse 原站代码，GPT 研究区独立维护。</div>
+</aside>
+<div class="workspace">
+<div class="workspace-top"><span>GPT QUANT / NYSE / NASDAQ / WORKSPACE</span><span>独立研究环境</span></div>
+<div id="workspaceContent">
 <div class="links"><a href="../">返回双市场首页</a><a href="https://1083237708-creator.github.io/meigu-xuangu/" target="_blank" rel="noopener">单独打开 Muse 原行情站</a><a href="https://github.com/1083237708-creator/meigu-xuangu-gpt" target="_blank" rel="noopener">GPT 独立代码仓库</a></div>
 <div class="status"><span><i class="dot"></i><b id="feedStatus">实时行情源尚未接入</b></span><span>工作台时钟：<b id="clock">--</b></span><span>本地工具状态：<b style="color:var(--green)">运行中</b></span></div>
 <div class="warn"><b>数据诚实标识：</b>本工作台新增的是可直接使用的量化研究工具；目前没有连接有授权的实时行情推送源，因此不会显示伪造报价。下方 Muse 页面仍提供原行情展示。后续接入行情 API / WebSocket 后，才能把真实报价、逐笔成交和盘口数据秒级推送到这里。</div>
-<h2 class="section-title">GPT 量化增强工作台</h2>
+<h2 class="section-title" id="overview">GPT 量化增强工作台 · 研究总览</h2>
 <div class="grid">
-<section class="card"><h2>① 风险预算 / 仓位计算器</h2><p>按账户权益、单笔风险比例和止损距离反推仓位，不以主观信号分数替代风险控制。</p>
+<section class="card" id="risk-card"><h2>① 风险预算 / 仓位计算器</h2><p>按账户权益、单笔风险比例和止损距离反推仓位，不以主观信号分数替代风险控制。</p>
 <div class="row"><div><label>账户权益（USD）</label><input id="equity" type="number" value="25000" min="0"></div><div><label>单笔风险（%）</label><input id="risk" type="number" value="1" step=".1" min=".1" max="10"></div></div>
 <div class="row"><div><label>计划买入价</label><input id="entry" type="number" value="100" step=".01"></div><div><label>止损价</label><input id="stop" type="number" value="96" step=".01"></div></div>
 <div class="row"><div><label>目标价</label><input id="target" type="number" value="110" step=".01"></div><div><label>最小交易单位</label><input id="lot" type="number" value="1" min="1"></div></div>
 <button class="btn" id="calcRisk" style="margin-top:11px">计算风险与仓位</button><div class="result" id="riskResult">填写参数后计算建议仓位。</div></section>
-<section class="card"><h2>② 多因子信号评分</h2><p>将趋势、量能、动量、资金与消息面分别打分，形成可解释的研究评分。需人工输入真实观察值。</p>
+<section class="card" id="factor-card"><h2>② 多因子信号评分</h2><p>将趋势、量能、动量、资金与消息面分别打分，形成可解释的研究评分。需人工输入真实观察值。</p>
 <label>趋势结构（权重 25%）</label><input type="range" id="trend" min="0" max="100" value="50" style="padding:0"><label>量价配合（权重 20%）</label><input type="range" id="volume" min="0" max="100" value="50" style="padding:0"><label>动量指标（权重 20%）</label><input type="range" id="momentum" min="0" max="100" value="50" style="padding:0"><label>资金行为（权重 20%）</label><input type="range" id="capital" min="0" max="100" value="50" style="padding:0"><label>消息催化（权重 15%）</label><input type="range" id="news" min="0" max="100" value="50" style="padding:0">
 <button class="btn" id="scoreBtn" style="margin-top:11px">生成研究评分</button><div class="result" id="scoreResult">默认中性分数；调整各因子后生成评分。</div></section>
-<section class="card"><h2>③ 自选观察清单</h2><p>建立本机自选池，保存在当前浏览器。此功能不依赖行情接口；暂不代表实时价格监控。</p>
+<section class="card" id="watch-card"><h2>③ 自选观察清单</h2><p>建立本机自选池，保存在当前浏览器。此功能不依赖行情接口；暂不代表实时价格监控。</p>
 <label>输入代码（逗号分隔）</label><textarea id="symbols" rows="3">AAPL,NVDA,MSFT,SPY</textarea>
 <button class="btn" id="saveWatch" style="margin-top:10px">保存自选清单</button><div class="watch" id="watchList"></div><div class="hint" id="watchHint" style="margin-top:8px">仅保存在当前设备浏览器。</div></section>
-<section class="card"><h2>④ 策略研究检查</h2><p>每次形成交易想法前，检查数据、样本外表现和风险约束，降低过拟合与前视偏差。</p>
+<section class="card" id="validation-card"><h2>④ 策略研究检查</h2><p>每次形成交易想法前，检查数据、样本外表现和风险约束，降低过拟合与前视偏差。</p>
 <div id="checks"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck0">行情时间戳与交易时段已核对</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck1">OHLCV 缺失值 / 异常值已检查</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck2">信号规则未使用未来数据</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck3">已进行 walk-forward 样本外验证</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck4">已计算最大回撤与风险收益比</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" id="ck5">仓位不超过账户风险预算</label></div>
 <div class="result" id="checkResult">已完成 0 / 6 项检查</div></section>
 </div>
-<h2 class="section-title">Muse 原版行情页面（保持原样）</h2>
+<h2 class="section-title" id="muse">Muse 原版行情页面（保持原样）</h2>
 <iframe src="https://1083237708-creator.github.io/meigu-xuangu/" loading="lazy" title="美股 GPT 量化选股 Muse 原版行情站" referrerpolicy="no-referrer"></iframe>
 <div class="foot">GPT 增强页面与 Muse 原站分离维护；没有修改 Muse 原仓库。计算结果仅供研究，不构成投资建议，也不会自动下单。</div>
-</main>
+</div></div></main>
 <script>
 (()=> {
+ const navLinks=[...document.querySelectorAll(".side-nav a")];
+ function markNav(){const h=location.hash||"#overview";navLinks.forEach(a=>a.classList.toggle("active",a.getAttribute("href")===h));}
+ navLinks.forEach(a=>a.addEventListener("click",()=>{navLinks.forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
+ window.addEventListener("hashchange",markNav);markNav();
  const $=id=>document.getElementById(id);
  const num=id=>Number($(id).value);
  const money=n=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:2}):"—";
