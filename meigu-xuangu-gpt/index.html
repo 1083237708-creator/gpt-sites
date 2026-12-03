@@ -101,7 +101,7 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  window.addEventListener("hashchange",markNav);markNav();
  const $=id=>document.getElementById(id);
  const num=id=>Number($(id).value);
- const marketKey="US", endpointKey="gpt-market-backend-url";
+ const marketKey="US", marketDataKey="US_ALL", endpointKey="gpt-market-backend-url";
  const backendInput=$("marketBackendUrl"), meta=$("marketMeta"), rowsEl=$("liveRows"), feedStatus=$("feedStatus");
  backendInput.value=localStorage.getItem(endpointKey)||"";
  let marketSocket=null, marketRows={};
@@ -111,8 +111,8 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
   rowsEl.innerHTML=arr.map(q=>'<tr><td>'+String(q.symbol||"")+'</td><td>'+String(q.name||"")+'</td><td align="right">'+(q.price==null?"—":Number(q.price).toFixed(2))+'</td><td align="right">'+(q.change_pct==null?"—":Number(q.change_pct).toFixed(2)+"%")+'</td><td align="right">'+(q.volume==null?"—":Number(q.volume).toLocaleString())+'</td><td align="right">'+(q.amount==null?"—":Number(q.amount).toLocaleString())+'</td></tr>').join("");
  }
  function applyMarketMessage(msg){
-  if(msg.type==="snapshot"){marketRows=msg.data&&msg.data[marketKey]||{};renderLiveRows();}
-  if(msg.type==="snapshot_update"&&msg.market===marketKey){marketRows={};(msg.data||[]).forEach(q=>marketRows[q.symbol]=q);renderLiveRows();meta.textContent="已收到整批快照："+(msg.count||Object.keys(marketRows).length)+" 只 · "+(msg.source||"数据源待确认");}
+  if(msg.type==="snapshot"){marketRows=msg.data&&msg.data[marketDataKey]||{};Object.assign(marketRows,msg.data&&msg.data[marketKey]||{});renderLiveRows();}
+  if(msg.type==="snapshot_update"&&(msg.market===marketDataKey||msg.market===marketKey)){if(msg.market===marketDataKey)marketRows={};(msg.data||[]).forEach(q=>marketRows[q.symbol]=q);renderLiveRows();meta.textContent="已收到 "+(msg.market===marketDataKey?"美股全市场延迟快照":"IEX 实时增量")+ "："+(msg.count||Object.keys(marketRows).length)+" 只 · "+(msg.source||"数据源待确认");}
   if(msg.type==="quote"&&msg.market===marketKey){marketRows[msg.data.symbol]=msg.data;renderLiveRows();}
  }
  $("connectMarket").addEventListener("click",async()=>{
@@ -121,9 +121,9 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
   localStorage.setItem(endpointKey,base);meta.textContent="正在检查后台健康状态…";
   try{
    const health=await fetch(base+"/health",{cache:"no-store"});if(!health.ok)throw Error("健康检查 HTTP "+health.status);
-   const h=await health.json(), m=h.markets&&h.markets[marketKey];
+   const h=await health.json(), m=h.markets&&h.markets[marketDataKey], live=h.markets&&h.markets[marketKey];
    if(!m)throw Error("后台未提供当前市场");
-   meta.textContent="后台可访问 · "+(m.source||"数据源")+" · 当前缓存 "+(m.symbols||0)+" 只 · 最近更新 "+(m.age_seconds==null?"尚无":m.age_seconds+" 秒前");
+   meta.textContent="后台可访问 · 全市场源："+(m&&m.source||"未就绪")+" · 全市场缓存 "+(m&&m.symbols||0)+" 只（约15分钟延迟）· IEX 实时订阅 "+(live&&live.subscribed_symbols?live.subscribed_symbols.length:0)+" / 30 只";
    feedStatus.textContent="后台已连接，等待行情推送";
    if(marketSocket)marketSocket.close();
    marketSocket=new WebSocket(base.replace(/^https:/i,"wss:")+"/ws");
