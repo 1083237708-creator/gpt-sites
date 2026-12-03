@@ -15,8 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("gpt-quant-feed")
 
-ASHARE_POLL_SECONDS = max(20, int(os.getenv("ASHARE_POLL_SECONDS", "30")))
-ASHARE_SYMBOLS = {s.strip() for s in os.getenv("ASHARE_SYMBOLS", "600519,000001,300750,601318,000858").split(",") if s.strip()}
+ASHARE_POLL_SECONDS = max(45, int(os.getenv("ASHARE_POLL_SECONDS", "75")))
+ASHARE_SYMBOLS = {s.strip() for s in os.getenv("ASHARE_SYMBOLS", "").split(",") if s.strip()}  # empty = all returned A shares
 US_SYMBOLS = [s.strip().upper() for s in os.getenv("US_SYMBOLS", "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,SPY,QQQ").split(",") if s.strip()][:30]
 ALPACA_KEY = os.getenv("ALPACA_API_KEY", "")
 ALPACA_SECRET = os.getenv("ALPACA_SECRET_KEY", "")
@@ -40,7 +40,11 @@ def as_float(value: Any) -> float | None:
 async def publish(market: str, symbol: str, payload: dict[str, Any]) -> None:
     state[market][symbol] = payload
     last_update[market] = time.time()
-    message = json.dumps({"type": "quote", "market": market, "data": payload}, ensure_ascii=False)
+    await broadcast({"type": "quote", "market": market, "data": payload})
+
+
+async def broadcast(payload: dict[str, Any]) -> None:
+    message = json.dumps(payload, ensure_ascii=False)
     stale: list[WebSocket] = []
     for ws in tuple(clients):
         try:
@@ -51,6 +55,19 @@ async def publish(market: str, symbol: str, payload: dict[str, Any]) -> None:
         clients.discard(ws)
 
 
+async def publish_snapshot(market: str, rows: dict[str, dict[str, Any]], source: str) -> None:
+    state[market] = rows
+    last_update[market] = time.time()
+    await broadcast({
+        "type": "snapshot_update",
+        "market": market,
+        "count": len(rows),
+        "source": source,
+        "received_at": last_update[market],
+        "data": list(rows.values()),
+    })
+
+
 async def poll_ashare() -> None:
     """Fetch public A-share spot snapshot. Upstream availability/rate limits are not guaranteed."""
     while not shutdown_event.is_set():
@@ -59,29 +76,36 @@ async def poll_ashare() -> None:
             frame = await asyncio.to_thread(ak.stock_zh_a_spot_em)
             if frame is None or frame.empty:
                 raise RuntimeError("AKShare returned an empty A-share snapshot")
+            received_at = time.time()
+            rows: dict[str, dict[str, Any]] = {}
             for _, row in frame.iterrows():
                 symbol = str(row.get("代码", "")).strip().zfill(6)
-                if not symbol:
+                if not symbol or (ASHARE_SYMBOLS and symbol not in ASHARE_SYMBOLS):
                     continue
-                if ASHARE_SYMBOLS and symbol not in ASHARE_SYMBOLS:
-                    continue
-                quote = {
+                rows[symbol] = {
                     "symbol": symbol,
                     "name": str(row.get("名称", "")),
                     "price": as_float(row.get("最新价")),
                     "change_pct": as_float(row.get("涨跌幅")),
+                    "change": as_float(row.get("涨跌额")),
                     "volume": as_float(row.get("成交量")),
                     "amount": as_float(row.get("成交额")),
                     "open": as_float(row.get("今开")),
                     "high": as_float(row.get("最高")),
                     "low": as_float(row.get("最低")),
                     "prev_close": as_float(row.get("昨收")),
-                    "timestamp": time.time(),
-                    "source": "AKShare/Eastmoney public snapshot",
+                    "amplitude": as_float(row.get("振幅")),
+                    "turnover_rate": as_float(row.get("换手率")),
+                    "volume_ratio": as_float(row.get("量比")),
+                    "received_at": received_at,
+                    "timestamp_kind": "server_receive_time_not_exchange_time",
+                    "source": "AKShare/Eastmoney public whole-market snapshot",
                     "realtime_guarantee": False,
                 }
-                await publish("A", symbol, quote)
-            log.info("A-share snapshot updated: %d symbols in %.2fs", len(state["A"]), time.monotonic() - started)
+            if not rows:
+                raise RuntimeError("A-share snapshot contained no usable symbols")
+            await publish_snapshot("A", rows, "AKShare/Eastmoney public whole-market snapshot")
+            log.info("A-share snapshot updated: %d symbols in %.2fs", len(rows), time.monotonic() - started)
         except Exception as exc:
             log.warning("A-share feed unavailable: %s", exc)
         wait = max(1, ASHARE_POLL_SECONDS - (time.monotonic() - started))
@@ -175,8 +199,8 @@ async def health():
         "status": "ok",
         "server_time": now,
         "markets": {
-            "A": {"symbols": len(state["A"]), "last_update": last_update["A"], "age_seconds": round(now - last_update["A"], 1) if last_update["A"] else None, "source": "AKShare/Eastmoney public snapshot", "poll_seconds": ASHARE_POLL_SECONDS},
-            "US": {"symbols": len(state["US"]), "last_update": last_update["US"], "age_seconds": round(now - last_update["US"], 1) if last_update["US"] else None, "source": "Alpaca IEX WebSocket", "configured": bool(ALPACA_KEY and ALPACA_SECRET), "subscribed_symbols": US_SYMBOLS},
+            "A": {"symbols": len(state["A"]), "last_update": last_update["A"], "age_seconds": round(now - last_update["A"], 1) if last_update["A"] else None, "source": "AKShare/Eastmoney public whole-market snapshot", "poll_seconds": ASHARE_POLL_SECONDS, "scope": "all rows returned by upstream; no symbol allowlist by default", "exchange_timestamp_available": False},
+            "US": {"symbols": len(state["US"]), "last_update": last_update["US"], "age_seconds": round(now - last_update["US"], 1) if last_update["US"] else None, "source": "Alpaca IEX WebSocket", "configured": bool(ALPACA_KEY and ALPACA_SECRET), "subscribed_symbols": US_SYMBOLS, "subscription_limit": 30, "coverage": "IEX venue only, not consolidated SIP"},
         },
     }
 
