@@ -260,7 +260,7 @@ async def health():
 async def snapshot(market: str):
     key = market.upper()
     if key not in state:
-        return {"error": "market must be A or US"}
+        return {"error": "market must be A, US, or US_ALL"}
     return {"market": key, "last_update": last_update[key], "data": list(state[key].values())}
 
 
