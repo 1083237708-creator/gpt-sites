@@ -21,7 +21,7 @@ US_SYMBOLS = [s.strip().upper() for s in os.getenv("US_SYMBOLS", "AAPL,MSFT,NVDA
 ALPACA_KEY = os.getenv("ALPACA_API_KEY", "")
 ALPACA_SECRET = os.getenv("ALPACA_SECRET_KEY", "")
 
-state: dict[str, dict[str, Any]] = {"A": {}, "US": {}}
+state: dict[str, dict[str, Any]] = {"A": {}, "US": {}, "US_ALL": {}}
 last_update: dict[str, float | None] = {"A": None, "US": None}
 clients: set[WebSocket] = set()
 tasks: list[asyncio.Task] = []
@@ -115,6 +115,54 @@ async def poll_ashare() -> None:
             pass
 
 
+async def poll_us_universe() -> None:
+    """Broad US universe snapshot via public Eastmoney-backed endpoint; documented as ~15m delayed."""
+    while not shutdown_event.is_set():
+        started = time.monotonic()
+        try:
+            frame = await asyncio.to_thread(ak.stock_us_spot_em)
+            if frame is None or frame.empty:
+                raise RuntimeError("US universe snapshot returned empty data")
+            received_at = time.time()
+            rows: dict[str, dict[str, Any]] = {}
+            for _, row in frame.iterrows():
+                raw_code = str(row.get("代码", "")).strip()
+                symbol = raw_code.split(".")[-1] if "." in raw_code else raw_code
+                if not symbol or symbol.lower() == "nan":
+                    continue
+                rows[symbol.upper()] = {
+                    "symbol": symbol.upper(),
+                    "name": str(row.get("名称", "")),
+                    "price": as_float(row.get("最新价")),
+                    "change": as_float(row.get("涨跌额")),
+                    "change_pct": as_float(row.get("涨跌幅")),
+                    "volume": as_float(row.get("成交量")),
+                    "amount": as_float(row.get("成交额")),
+                    "open": as_float(row.get("开盘价")),
+                    "high": as_float(row.get("最高价")),
+                    "low": as_float(row.get("最低价")),
+                    "prev_close": as_float(row.get("昨收价")),
+                    "market_cap": as_float(row.get("总市值")),
+                    "pe": as_float(row.get("市盈率")),
+                    "received_at": received_at,
+                    "timestamp_kind": "server_receive_time_not_exchange_time",
+                    "source": "AKShare/Eastmoney US universe snapshot",
+                    "delay_notice": "documented_approximately_15_minutes",
+                    "realtime_guarantee": False,
+                }
+            if not rows:
+                raise RuntimeError("US universe snapshot contained no usable symbols")
+            await publish_snapshot("US_ALL", rows, "AKShare/Eastmoney US universe snapshot (~15m delayed)")
+            log.info("US delayed universe updated: %d symbols in %.2fs", len(rows), time.monotonic() - started)
+        except Exception as exc:
+            log.warning("US delayed universe unavailable: %s", exc)
+        wait = max(1, 300 - (time.monotonic() - started))
+        try:
+            await asyncio.wait_for(shutdown_event.wait(), timeout=wait)
+        except asyncio.TimeoutError:
+            pass
+
+
 async def alpaca_stream() -> None:
     """Free Alpaca Basic feed uses IEX; credentials are supplied only through server env vars."""
     if not (ALPACA_KEY and ALPACA_SECRET):
@@ -172,6 +220,7 @@ async def alpaca_stream() -> None:
 async def lifespan(app: FastAPI):
     shutdown_event.clear()
     tasks.append(asyncio.create_task(poll_ashare(), name="ashare-poller"))
+    tasks.append(asyncio.create_task(poll_us_universe(), name="us-universe-poller"))
     tasks.append(asyncio.create_task(alpaca_stream(), name="alpaca-iex-stream"))
     yield
     shutdown_event.set()
@@ -189,7 +238,7 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=Fals
 
 @app.get("/")
 async def root():
-    return {"service": "GPT Quant Market Data Gateway", "status": "running", "markets": ["A", "US"], "docs": "/docs"}
+    return {"service": "GPT Quant Market Data Gateway", "status": "running", "markets": ["A", "US", "US_ALL"], "docs": "/docs"}
 
 
 @app.get("/health")
@@ -201,6 +250,7 @@ async def health():
         "markets": {
             "A": {"symbols": len(state["A"]), "last_update": last_update["A"], "age_seconds": round(now - last_update["A"], 1) if last_update["A"] else None, "source": "AKShare/Eastmoney public whole-market snapshot", "poll_seconds": ASHARE_POLL_SECONDS, "scope": "all rows returned by upstream; no symbol allowlist by default", "exchange_timestamp_available": False},
             "US": {"symbols": len(state["US"]), "last_update": last_update["US"], "age_seconds": round(now - last_update["US"], 1) if last_update["US"] else None, "source": "Alpaca IEX WebSocket", "configured": bool(ALPACA_KEY and ALPACA_SECRET), "subscribed_symbols": US_SYMBOLS, "subscription_limit": 30, "coverage": "IEX venue only, not consolidated SIP"},
+            "US_ALL": {"symbols": len(state["US_ALL"]), "last_update": last_update["US_ALL"], "age_seconds": round(now - last_update["US_ALL"], 1) if last_update["US_ALL"] else None, "source": "AKShare/Eastmoney US universe snapshot", "delay_notice": "approximately 15 minutes", "poll_seconds": 300, "exchange_timestamp_available": False},
         },
     }
 
