@@ -109,6 +109,9 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
   if(!arr.length){rowsEl.innerHTML='<tr><td colspan="6" class="muted">暂无匹配的真实行情</td></tr>';return;}
   const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   rowsEl.innerHTML=arr.map(q=>'<tr><td>'+esc(q.symbol)+'</td><td>'+esc(q.name)+'</td><td align="right">'+(q.price==null?"—":Number(q.price).toFixed(2))+'</td><td align="right">'+(q.change_pct==null?"—":Number(q.change_pct).toFixed(2)+"%")+'</td><td align="right">'+(q.volume==null?"—":Number(q.volume).toLocaleString())+'</td><td align="right">'+(q.amount==null?"—":Number(q.amount).toLocaleString())+'</td></tr>').join("");
+  const newest=all.reduce((best,q)=>Math.max(best,Number(q.received_at||q.timestamp)||0),0);
+  const latest=all.find(q=>(Number(q.received_at||q.timestamp)||0)===newest);
+  $("liveSource").textContent="数据源："+(latest&&latest.source||"未标记")+" · 服务端接收时间："+(newest?new Date(newest*1000).toLocaleString():"暂无")+" · 不等同于交易所时间";
  }
  $("liveSearch").addEventListener("input",renderLiveRows);
  function applyMarketMessage(msg){
