@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: gpt-quant-market-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: ASHARE_POLL_SECONDS
+        value: "300"
+      - key: US_UNIVERSE_POLL_SECONDS
+        value: "900"
+      - key: ASHARE_SYMBOLS
+        value: ""
+      - key: US_SYMBOLS
+        value: "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,SPY,QQQ"
+      - key: CORS_ORIGINS
+        value: "https://1083237708-creator.github.io"
+      - key: ALPACA_API_KEY
+        sync: false
+      - key: ALPACA_SECRET_KEY
+        sync: false
