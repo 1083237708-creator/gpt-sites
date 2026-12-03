@@ -59,8 +59,8 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
 <div class="links"><a href="../">返回双市场首页</a></div>
 <div class="status"><span><i class="dot"></i><b id="feedStatus">实时行情源尚未接入</b></span><span>工作台时钟：<b id="clock">--</b></span><span>本地工具状态：<b style="color:var(--green)">运行中</b></span></div>
 <section class="card" id="live-market" style="margin:12px 0">
-<h2>实时行情接入 · 美股 IEX 实时订阅</h2>
-<p>免费 Alpaca IEX 仅支持最多 30 个实时订阅代码，不代表全美交易所合并行情。</p>
+<h2>实时行情接入 · 美股全市场 + IEX 实时叠加</h2>
+<p>全市场列表通过公开源提供约 15 分钟延迟快照；重点自选股可叠加 Alpaca IEX WebSocket 实时成交/报价，免费档最多 30 个代码，且不代表全美交易所合并行情。</p>
 <label>行情后台 HTTPS 地址（部署后填写一次）</label>
 <div class="row"><input id="marketBackendUrl" type="url" placeholder="https://你的行情后台域名"><button class="btn" id="connectMarket">连接行情后台</button></div>
 <div class="result" id="marketMeta">尚未连接。行情后台必须先部署到支持常驻 Python 与 WebSocket 的服务商。</div>
