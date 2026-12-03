@@ -64,6 +64,7 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
 <label>行情后台 HTTPS 地址（部署后填写一次）</label>
 <div class="row"><input id="marketBackendUrl" type="url" placeholder="https://你的行情后台域名"><button class="btn" id="connectMarket">连接行情后台</button></div>
 <div class="result" id="marketMeta">尚未连接。行情后台必须先部署到支持常驻 Python 与 WebSocket 的服务商。</div>
+<div class="row" style="margin-top:10px"><input id="liveSearch" type="search" placeholder="搜索代码 / 股票名称"><span class="hint" id="liveCount">尚未载入股票列表</span></div>
 <div style="overflow:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px"><thead><tr><th align="left">代码</th><th align="left">名称</th><th align="right">最新价</th><th align="right">涨跌幅</th><th align="right">成交量</th><th align="right">成交额</th></tr></thead><tbody id="liveRows"><tr><td colspan="6" class="muted">等待真实行情数据</td></tr></tbody></table></div>
 <div class="hint" id="liveSource">数据源、时间戳和缺失字段将随行情一并标注；未收到的数据不会补值。</div>
 </section>
@@ -106,10 +107,16 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  backendInput.value=localStorage.getItem(endpointKey)||"";
  let marketSocket=null, marketRows={};
  function renderLiveRows(){
-  const arr=Object.values(marketRows).sort((a,b)=>(Number(b.amount)||0)-(Number(a.amount)||0)).slice(0,100);
-  if(!arr.length){rowsEl.innerHTML='<tr><td colspan="6" class="muted">暂无已接收的真实行情</td></tr>';return;}
-  rowsEl.innerHTML=arr.map(q=>'<tr><td>'+String(q.symbol||"")+'</td><td>'+String(q.name||"")+'</td><td align="right">'+(q.price==null?"—":Number(q.price).toFixed(2))+'</td><td align="right">'+(q.change_pct==null?"—":Number(q.change_pct).toFixed(2)+"%")+'</td><td align="right">'+(q.volume==null?"—":Number(q.volume).toLocaleString())+'</td><td align="right">'+(q.amount==null?"—":Number(q.amount).toLocaleString())+'</td></tr>').join("");
+  const all=Object.values(marketRows);
+  const term=$("liveSearch").value.trim().toLowerCase();
+  const filtered=all.filter(q=>String(q.symbol||"").toLowerCase().includes(term)||String(q.name||"").toLowerCase().includes(term));
+  const arr=filtered.sort((a,b)=>(Number(b.amount)||0)-(Number(a.amount)||0)).slice(0,100);
+  $("liveCount").textContent="缓存 "+all.length.toLocaleString()+" 只 · 匹配 "+filtered.length.toLocaleString()+" 只（最多展示前100条）";
+  if(!arr.length){rowsEl.innerHTML='<tr><td colspan="6" class="muted">暂无匹配的真实行情</td></tr>';return;}
+  const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  rowsEl.innerHTML=arr.map(q=>'<tr><td>'+esc(q.symbol)+'</td><td>'+esc(q.name)+'</td><td align="right">'+(q.price==null?"—":Number(q.price).toFixed(2))+'</td><td align="right">'+(q.change_pct==null?"—":Number(q.change_pct).toFixed(2)+"%")+'</td><td align="right">'+(q.volume==null?"—":Number(q.volume).toLocaleString())+'</td><td align="right">'+(q.amount==null?"—":Number(q.amount).toLocaleString())+'</td></tr>').join("");
  }
+ $("liveSearch").addEventListener("input",renderLiveRows);
  function applyMarketMessage(msg){
   if(msg.type==="snapshot"){marketRows=msg.data&&msg.data[marketDataKey]||{};Object.assign(marketRows,msg.data&&msg.data[marketKey]||{});renderLiveRows();}
   if(msg.type==="snapshot_update"&&(msg.market===marketDataKey||msg.market===marketKey)){if(msg.market===marketDataKey)marketRows={};(msg.data||[]).forEach(q=>marketRows[q.symbol]=q);renderLiveRows();meta.textContent="已收到 "+(msg.market===marketDataKey?"美股全市场延迟快照":"IEX 实时增量")+ "："+(msg.count||Object.keys(marketRows).length)+" 只 · "+(msg.source||"数据源待确认");}
