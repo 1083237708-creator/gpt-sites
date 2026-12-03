@@ -99,7 +99,7 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
  const marketKey="A", endpointKey="gpt-market-backend-url";
  const backendInput=$("marketBackendUrl"), meta=$("marketMeta"), rowsEl=$("liveRows"), feedStatus=$("feedStatus");
  backendInput.value=localStorage.getItem(endpointKey)||"";
- let marketSocket=null, marketRows={};
+ let marketSocket=null, marketHeartbeat=null, marketRows={};
  function renderLiveRows(){
   const all=Object.values(marketRows);
   const term=$("liveSearch").value.trim().toLowerCase();
@@ -129,12 +129,16 @@ button:active{transform:scale(.99)}@media(max-width:520px){.wrap{padding:12px}.r
    if(!m)throw Error("后台未提供当前市场");
    meta.textContent="后台可访问 · "+(m.source||"数据源")+" · 当前缓存 "+(m.symbols||0)+" 只 · 最近更新 "+(m.age_seconds==null?"尚无":m.age_seconds+" 秒前");
    feedStatus.textContent="后台已连接，等待行情推送";
+   if(marketHeartbeat)clearInterval(marketHeartbeat);
    if(marketSocket)marketSocket.close();
    marketSocket=new WebSocket(base.replace(/^https:/i,"wss:")+"/ws");
-   marketSocket.onopen=()=>{feedStatus.textContent="WebSocket 已连接";};
+   marketSocket.onopen=()=>{
+    feedStatus.textContent="WebSocket 已连接";
+    marketHeartbeat=setInterval(()=>{if(marketSocket&&marketSocket.readyState===WebSocket.OPEN)marketSocket.send("ping");},25000);
+   };
    marketSocket.onmessage=e=>{try{applyMarketMessage(JSON.parse(e.data));}catch(err){console.warn(err);}};
    marketSocket.onerror=()=>{feedStatus.textContent="WebSocket 连接异常";};
-   marketSocket.onclose=()=>{feedStatus.textContent="WebSocket 已断开";};
+   marketSocket.onclose=()=>{if(marketHeartbeat)clearInterval(marketHeartbeat);marketHeartbeat=null;feedStatus.textContent="WebSocket 已断开";};
   }catch(err){meta.textContent="连接失败："+err.message+"。请检查后台是否已部署、CORS 和 HTTPS/WSS 配置。";feedStatus.textContent="行情后台不可用";}
  });
  if(backendInput.value)meta.textContent="已记住后台地址；点击“连接行情后台”开始连接。";
