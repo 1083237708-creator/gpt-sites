@@ -200,7 +200,15 @@
 
             try {
                 // Keep the stream open!
-                globalStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                globalStream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        facingMode: { ideal: "user" },
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        frameRate: { ideal: 30, max: 30 }
+                    }
+                });
                 isCameraReady = true;
                 status.innerText = "Camera Access Granted!";
                 
@@ -373,19 +381,24 @@
                 const vision = await FilesetResolver.forVisionTasks(
                     "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
                 );
+                const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+                    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
                 const options = {
                     baseOptions: {
                         modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-                        delegate: "GPU"
+                        delegate: isAppleMobile ? "CPU" : "GPU"
                     },
                     runningMode: "VIDEO",
-                    numHands: 1
+                    numHands: 1,
+                    minHandDetectionConfidence: 0.45,
+                    minHandPresenceConfidence: 0.45,
+                    minTrackingConfidence: 0.45
                 };
 
                 try {
                     handLandmarker = await HandLandmarker.createFromOptions(vision, options);
-                } catch (gpuError) {
-                    console.warn("GPU hand tracking unavailable; retrying with CPU.", gpuError);
+                } catch (primaryError) {
+                    console.warn("Primary hand tracking delegate failed; retrying with CPU.", primaryError);
                     options.baseOptions.delegate = "CPU";
                     handLandmarker = await HandLandmarker.createFromOptions(vision, options);
                 }
@@ -661,9 +674,9 @@
                                             STATE.photoIndex = (STATE.photoIndex + 1) % photos.length;
                                             STATE.focusTarget = photos[STATE.photoIndex].mesh;
                                         }
-                                    } else if (avgDist < 0.25) {
+                                    } else if (avgDist < 0.27) {
                                         changeState('TREE');
-                                    } else if (avgDist > 0.4) {
+                                    } else if (avgDist > 0.32) {
                                         changeState('SCATTER');
                                     }
                                 }
