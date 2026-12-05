@@ -358,17 +358,49 @@
         };
 
         window.initMediaPipeModule = async function(existingStream) {
-            video = document.getElementById('webcam');
-            webcamCanvas = document.getElementById('webcam-preview');
-            webcamCtx = webcamCanvas.getContext('2d');
-            webcamCanvas.width = 160; webcamCanvas.height = 120;
-            const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
-            handLandmarker = await HandLandmarker.createFromOptions(vision, {
-                baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, delegate: "GPU" },
-                runningMode: "VIDEO", numHands: 1
-            });
-            video.srcObject = existingStream;
-            video.addEventListener("loadeddata", predictWebcam);
+            try {
+                video = document.getElementById('webcam');
+                webcamCanvas = document.getElementById('webcam-preview');
+                webcamCtx = webcamCanvas.getContext('2d');
+                webcamCanvas.width = 160;
+                webcamCanvas.height = 120;
+
+                video.muted = true;
+                video.autoplay = true;
+                video.playsInline = true;
+                video.srcObject = existingStream;
+
+                const vision = await FilesetResolver.forVisionTasks(
+                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+                );
+                const options = {
+                    baseOptions: {
+                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                        delegate: "GPU"
+                    },
+                    runningMode: "VIDEO",
+                    numHands: 1
+                };
+
+                try {
+                    handLandmarker = await HandLandmarker.createFromOptions(vision, options);
+                } catch (gpuError) {
+                    console.warn("GPU hand tracking unavailable; retrying with CPU.", gpuError);
+                    options.baseOptions.delegate = "CPU";
+                    handLandmarker = await HandLandmarker.createFromOptions(vision, options);
+                }
+
+                await video.play();
+                if (video.readyState >= 2) {
+                    predictWebcam();
+                } else {
+                    video.addEventListener("loadeddata", predictWebcam, { once: true });
+                }
+            } catch (err) {
+                console.error("Hand tracking initialization failed:", err);
+                const status = document.getElementById('sys-status');
+                if (status) status.innerText = "Hand tracking unavailable. Please allow camera access and reload.";
+            }
         };
 
         function initThree() {
