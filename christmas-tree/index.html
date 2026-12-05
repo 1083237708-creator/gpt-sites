@@ -601,48 +601,52 @@
 
         let lastVideoTime = -1;
         async function predictWebcam() {
-            if (video.currentTime !== lastVideoTime) {
-                lastVideoTime = video.currentTime;
-                if (handLandmarker) {
-                    const result = handLandmarker.detectForVideo(video, performance.now());
-                    if (result.landmarks.length > 0) {
-                        // FIXED: Check enable flag
-                        if (!STATE.interactionEnabled) return;
+            try {
+                if (video && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+                    lastVideoTime = video.currentTime;
+                    if (handLandmarker) {
+                        const result = handLandmarker.detectForVideo(video, performance.now());
+                        if (result.landmarks.length > 0) {
+                            STATE.hand.detected = true;
+                            const lm = result.landmarks[0];
 
-                        STATE.hand.detected = true;
-                        const lm = result.landmarks[0];
-                        const wrist = lm[0];
-                        const tips = [lm[8], lm[12], lm[16], lm[20]];
-                        let avgDist = 0; tips.forEach(t => avgDist += Math.hypot(t.x-wrist.x, t.y-wrist.y));
-                        avgDist /= 4;
-                        const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
-                        
-                        if (STATE.mode === 'FOCUS') {
-                            // Sticky exit
-                            if (pinchDist > 0.08) {
-                                changeState('SCATTER'); 
+                            // Do not stop the camera loop while interaction is warming up.
+                            if (STATE.interactionEnabled) {
+                                const wrist = lm[0];
+                                const tips = [lm[8], lm[12], lm[16], lm[20]];
+                                let avgDist = 0;
+                                tips.forEach(t => avgDist += Math.hypot(t.x-wrist.x, t.y-wrist.y));
+                                avgDist /= 4;
+                                const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+
+                                if (STATE.mode === 'FOCUS') {
+                                    if (pinchDist > 0.08) changeState('SCATTER');
+                                } else {
+                                    if (pinchDist < 0.05) {
+                                        const photos = particleSystem.filter(p => p.type === 'PHOTO');
+                                        if (photos.length > 0) {
+                                            STATE.mode = 'FOCUS';
+                                            STATE.photoIndex = (STATE.photoIndex + 1) % photos.length;
+                                            STATE.focusTarget = photos[STATE.photoIndex].mesh;
+                                        }
+                                    } else if (avgDist < 0.25) {
+                                        changeState('TREE');
+                                    } else if (avgDist > 0.4) {
+                                        changeState('SCATTER');
+                                    }
+                                }
+                                STATE.hand.x = (lm[9].x - 0.5) * 2;
+                                STATE.hand.y = (lm[9].y - 0.5) * 2;
                             }
                         } else {
-                            if (pinchDist < 0.05) {
-                                // FIXED: Strict Sequential Logic
-                                const photos = particleSystem.filter(p => p.type === 'PHOTO');
-                                if (photos.length > 0) {
-                                    STATE.mode = 'FOCUS';
-                                    STATE.photoIndex = (STATE.photoIndex + 1) % photos.length;
-                                    STATE.focusTarget = photos[STATE.photoIndex].mesh;
-                                }
-                            } else if (avgDist < 0.25) {
-                                changeState('TREE');
-                            } else if (avgDist > 0.4) {
-                                changeState('SCATTER');
-                            }
+                            STATE.hand.detected = false;
                         }
-                        STATE.hand.x = (lm[9].x - 0.5) * 2; STATE.hand.y = (lm[9].y - 0.5) * 2;
-                    } else {
-                        STATE.hand.detected = false;
                     }
                 }
+            } catch (err) {
+                console.warn("Hand tracking frame failed:", err);
             }
+            // Always keep the prediction loop alive, including during initialization.
             requestAnimationFrame(predictWebcam);
         }
 
